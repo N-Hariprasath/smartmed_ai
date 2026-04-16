@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}MediGuard AI{% endblock %} – Intelligent Medicine Reminder</title>
+  <meta name="description" content="MediGuard AI – Your intelligent medicine reminder and health management system." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  {% block head %}{% endblock %}
+</head>
+<body data-page="{% block page_id %}{% endblock %}">
+
+  {% if session.get('has_pin') %}
+  <!-- App Privacy Lock Overlay -->
+  <div id="privacy-lock-overlay" style="position:fixed;inset:0;background:var(--bg-primary);z-index:99999;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(30px);">
+    <div class="glass-card" style="padding:3rem;text-align:center;max-width:400px;width:90%;">
+      <div style="font-size:3rem;margin-bottom:1rem;">🔒</div>
+      <h2 style="font-family:'Space Grotesk',sans-serif;margin-bottom:0.5rem;">App Locked</h2>
+      <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:2rem;">Enter your 4-digit PIN to access SmartMed AI.</p>
+      
+      <div style="display:flex;justify-content:center;gap:0.5rem;margin-bottom:1.5rem;">
+        <input type="password" id="unlock-pin" class="form-control" style="font-size:2rem;letter-spacing:10px;text-align:center;height:60px;" maxlength="4" placeholder="----" />
+      </div>
+      <button id="unlock-btn" class="btn btn-primary w-100" style="padding:1rem;">Unlock</button>
+      <p id="unlock-err" class="text-danger mt-2" style="display:none;font-size:0.85rem;">Incorrect PIN. Please try again.</p>
+      
+      <div style="margin-top:2rem;">
+        <a href="{{ url_for('logout') }}" class="btn btn-ghost btn-sm">Switch User</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    document.getElementById('unlock-btn')?.addEventListener('click', async () => {
+      const pin = document.getElementById('unlock-pin').value;
+      if(!pin) return;
+      const res = await fetch('/verify-pin', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({pin})
+      });
+      const data = await res.json();
+      if(data.success) {
+        document.getElementById('privacy-lock-overlay').style.display = 'none';
+      } else {
+        document.getElementById('unlock-err').style.display = 'block';
+        document.getElementById('unlock-pin').value = '';
+      }
+    });
+  </script>
+  {% endif %}  <!-- Offline Banner -->
+  <div id="offline-banner">📡 You are offline. Some features may not work.</div>
+
+  <!-- Toast Container -->
+  <div id="toast-container"></div>
+
+  <!-- Animated Background -->
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Mobile Menu Button -->
+  <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Menu">☰</button>
+
+  <div class="app-layout">
+
+    <!-- ── Sidebar ── -->
+    <nav class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">💊</div>
+        <div class="brand-text">
+          MediGuard <span class="brand-ai">AI</span>
+          <div class="brand-sub">Med Reminder System</div>
+        </div>
+      </div>
+
+      <div class="nav-label">Main Menu</div>
+      <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+        <span class="nav-icon">🏠</span> Dashboard
+      </a>
+      <a href="{{ url_for('medicine_time') }}" class="nav-link {% if request.endpoint == 'medicine_time' %}active{% endif %}">
+        <span class="nav-icon">💡</span> Medicine Time
+      </a>
+      <a href="{{ url_for('medicines') }}" class="nav-link {% if request.endpoint == 'medicines' %}active{% endif %}">
+        <span class="nav-icon">💊</span> Medicines
+      </a>
+      <a href="{{ url_for('reminders') }}" class="nav-link {% if request.endpoint == 'reminders' %}active{% endif %}">
+        <span class="nav-icon">⏰</span> Reminders
+      </a>
+      <a href="{{ url_for('interactions') }}" class="nav-link {% if request.endpoint == 'interactions' %}active{% endif %}">
+        <span class="nav-icon">⚠️</span> Interactions
+      </a>
+
+      <div class="nav-label" style="margin-top:1rem">Health</div>
+      <a href="{{ url_for('patients') }}" class="nav-link {% if request.endpoint == 'patients' %}active{% endif %}">
+        <span class="nav-icon">👥</span> Patients
+      </a>
+      <a href="{{ url_for('prescriptions') }}" class="nav-link {% if request.endpoint == 'prescriptions' %}active{% endif %}">
+        <span class="nav-icon">📷</span> Prescriptions
+      </a>
+      <a href="{{ url_for('family') }}" class="nav-link {% if request.endpoint == 'family' %}active{% endif %}">
+        <span class="nav-icon">👨‍👩‍👧</span> Family Alerts
+      </a>
+      <a href="{{ url_for('reports') }}" class="nav-link {% if request.endpoint == 'reports' %}active{% endif %}">
+        <span class="nav-icon">📊</span> Reports
+      </a>
+
+      <div class="nav-label" style="margin-top:1rem">System</div>
+      <a href="{{ url_for('settings') }}" class="nav-link {% if request.endpoint == 'settings' %}active{% endif %}">
+        <span class="nav-icon">⚙️</span> Settings
+      </a>
+
+      <div class="sidebar-footer">
+        <div class="user-footer">
+          <div class="user-avatar">{{ session.get('user_name', 'U')[0].upper() }}</div>
+          <div class="user-info">
+            <div class="user-name">{{ session.get('user_name', 'User') }}</div>
+            <div class="user-role">Active Patient</div>
+          </div>
+          <a href="{{ url_for('logout') }}" class="logout-btn" title="Logout">🚪</a>
+        </div>
+      </div>
+    </nav>
+
+    <!-- ── Main Content ── -->
+    <main class="main-content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for cat, msg in messages %}
+            <div class="alert alert-{{ 'danger' if cat == 'error' else cat }} fade-in">
+              <span>{{ '❌' if cat == 'error' else '✅' if cat == 'success' else 'ℹ️' }}</span>
+              <span>{{ msg }}</span>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <!-- ── Emergency Modal ── -->
+  <div class="modal-overlay" id="emergency-modal">
+    <div class="modal emergency-modal-content">
+      <div class="emergency-modal-icon">🚨</div>
+      <h2 class="emergency-modal-title">EMERGENCY MODE</h2>
+      <p class="emergency-modal-desc">Emergency alert has been sent to all your family contacts. Stay calm, help is on the way.</p>
+      <div class="emergency-modal-actions">
+        <a href="tel:911" class="btn btn-danger btn-lg">📞 Call 911</a>
+        <a href="tel:108" class="btn btn-danger btn-lg">📞 Call 108</a>
+        <button class="btn btn-ghost" onclick="Modal.close('emergency-modal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar Overlay for Mobile -->
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

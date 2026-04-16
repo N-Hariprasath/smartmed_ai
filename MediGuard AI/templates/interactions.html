@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Drug Interactions{% endblock %}
+{% block page_id %}interactions{% endblock %}
+
+{% block content %}
+<div class="page-header slide-up">
+  <div>
+    <h1 class="page-title">⚠️ Drug <span>Interactions</span></h1>
+    <p class="page-subtitle">Check for dangerous medicine combinations before taking</p>
+  </div>
+  <button class="btn btn-ghost" id="check-my-meds-btn">🔍 Check My Medicines</button>
+</div>
+
+<div class="interactions-layout fade-in">
+
+  <!-- Checker Panel -->
+  <div class="glass-card" style="padding:1.75rem;">
+    <div class="section-title" style="margin-bottom:1.5rem;">🔬 Interaction Checker</div>
+
+    <form id="interaction-form" novalidate>
+      <div class="form-group">
+        <label class="form-label">💊 First Medicine</label>
+        <input type="text" id="med1-input" class="form-control" placeholder="e.g. Aspirin" required autocomplete="off" />
+      </div>
+      <div class="interaction-vs">
+        <div class="vs-line"></div>
+        <div class="vs-badge">VS</div>
+        <div class="vs-line"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">💊 Second Medicine</label>
+        <input type="text" id="med2-input" class="form-control" placeholder="e.g. Warfarin" required autocomplete="off" />
+      </div>
+      <button type="submit" class="btn btn-primary w-100 btn-lg" id="check-btn" style="margin-top:0.5rem;">
+        🔍 Check Interaction
+      </button>
+    </form>
+
+    <!-- Result -->
+    <div id="interaction-result" class="interaction-result" style="margin-top:1.5rem;display:none;"></div>
+
+    <!-- Quick Examples -->
+    <div style="margin-top:1.5rem;">
+      <div style="font-size:0.8rem;color:var(--text-muted);font-weight:600;margin-bottom:0.75rem;">💡 Quick Examples</div>
+      <div style="display:flex;flex-wrap:wrap;gap:0.4rem;">
+        <button class="quick-check-btn tag" data-m1="Warfarin" data-m2="Aspirin">Warfarin + Aspirin</button>
+        <button class="quick-check-btn tag" data-m1="Paracetamol" data-m2="Ibuprofen">Paracetamol + Ibuprofen</button>
+        <button class="quick-check-btn tag" data-m1="Metformin" data-m2="Alcohol">Metformin + Alcohol</button>
+        <button class="quick-check-btn tag" data-m1="SSRIs" data-m2="MAOIs">SSRIs + MAOIs</button>
+        <button class="quick-check-btn tag" data-m1="Digoxin" data-m2="Amiodarone">Digoxin + Amiodarone</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Panel -->
+  <div style="display:flex;flex-direction:column;gap:1.5rem;">
+
+    <!-- My Medicines Interaction Check -->
+    <div class="glass-card" style="padding:1.75rem;">
+      <div class="section-title" style="margin-bottom:1rem;">🧪 My Medicines Auto-Check</div>
+      <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:1rem;">
+        Automatically checks interactions among all your current medicines.
+      </p>
+      <button class="btn btn-primary w-100" id="auto-check-btn">
+        🔄 Run Auto Check
+      </button>
+      <div id="auto-check-results" style="margin-top:1rem;"></div>
+    </div>
+
+    <!-- Severity Guide -->
+    <div class="glass-card" style="padding:1.75rem;">
+      <div class="section-title" style="margin-bottom:1.25rem;">📋 Severity Guide</div>
+      <div style="display:flex;flex-direction:column;gap:0.75rem;">
+        <div class="severity-guide-item" style="--sg-color:var(--success);">
+          <div class="severity-dot-lg" style="background:var(--success);box-shadow:0 0 10px var(--success);"></div>
+          <div>
+            <div style="font-weight:700;color:var(--success);">✅ SAFE</div>
+            <div style="font-size:0.8rem;color:var(--text-muted);">No known interaction. Monitor as usual.</div>
+          </div>
+        </div>
+        <div class="severity-guide-item" style="--sg-color:var(--warning);">
+          <div class="severity-dot-lg" style="background:var(--warning);box-shadow:0 0 10px var(--warning);"></div>
+          <div>
+            <div style="font-weight:700;color:var(--warning);">⚠️ MODERATE</div>
+            <div style="font-size:0.8rem;color:var(--text-muted);">Use with caution. Consult your doctor.</div>
+          </div>
+        </div>
+        <div class="severity-guide-item" style="--sg-color:var(--danger);">
+          <div class="severity-dot-lg" style="background:var(--danger);box-shadow:0 0 10px var(--danger);animation:pulse 1s infinite;"></div>
+          <div>
+            <div style="font-weight:700;color:var(--danger);">🚨 SEVERE</div>
+            <div style="font-size:0.8rem;color:var(--text-muted);">Do NOT combine. Seek medical advice immediately.</div>
+          </div>
+        </div>
+      </div>
+      <div class="alert alert-warning" style="margin-top:1.25rem;font-size:0.82rem;">
+        <span>⚕️</span>
+        <span>This tool is for reference only. Always consult a licensed pharmacist or physician.</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Quick example buttons
+  document.querySelectorAll('.quick-check-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.getElementById('med1-input').value = btn.dataset.m1;
+      document.getElementById('med2-input').value = btn.dataset.m2;
+      document.getElementById('interaction-form').dispatchEvent(new Event('submit'));
+    });
+  });
+
+  // Auto-check button
+  document.getElementById('auto-check-btn')?.addEventListener('click', async () => {
+    const btn = document.getElementById('auto-check-btn');
+    const results = document.getElementById('auto-check-results');
+    btn.innerHTML = '<span class="loader"></span> Checking…';
+    btn.disabled = true;
+    try {
+      const res = await fetch('/interactions/user-check', { method: 'POST' });
+      const data = await res.json();
+      if (data.error) { Toast.show('Error: ' + data.error, 'error'); return; }
+      if (!data.alerts || data.alerts.length === 0) {
+        results.innerHTML = '<div class="interaction-result safe" style="display:block;"><div class="severity-indicator"><div class="severity-dot"></div><span>✅ No interactions found among your medicines!</span></div><p style="font-size:0.85rem;color:var(--text-muted);margin-top:0.5rem;">All your current medicines appear to be safe together.</p></div>';
+      } else {
+        results.innerHTML = data.alerts.map(a => {
+          const clsMap = { severe: 'severe', moderate: 'moderate', safe: 'safe' };
+          const icons = { severe: '🚨', moderate: '⚠️', safe: '✅' };
+          return `<div class="interaction-result ${clsMap[a.severity]}" style="display:block;margin-bottom:0.75rem;">
+            <div class="severity-indicator">
+              <div class="severity-dot"></div>
+              <span>${icons[a.severity]} ${a.severity.toUpperCase()}: ${a.medicine1} + ${a.medicine2}</span>
+            </div>
+            <p style="font-size:0.85rem;color:var(--text-secondary);margin-top:0.4rem;">${a.description}</p>
+          </div>`;
+        }).join('');
+      }
+    } catch(e) { Toast.show('Network error', 'error'); }
+    finally { btn.innerHTML = '🔄 Run Auto Check'; btn.disabled = false; }
+  });
+
+  // Header check-my-meds btn
+  document.getElementById('check-my-meds-btn')?.addEventListener('click', () => {
+    document.getElementById('auto-check-btn')?.click();
+    document.getElementById('auto-check-btn')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+</script>
+{% endblock %}

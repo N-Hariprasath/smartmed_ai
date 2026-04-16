@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Reminders{% endblock %}
+{% block page_id %}reminders{% endblock %}
+
+{% block content %}
+<div class="page-header slide-up">
+  <div>
+    <h1 class="page-title">Today's <span>Reminders</span></h1>
+    <p class="page-subtitle">
+      {{ today.strftime('%A, %B %d %Y') }} ·
+      <span style="color:var(--success);">{{ reminders|selectattr('status','equalto','taken')|list|length }} taken</span> /
+      <span style="color:var(--danger);">{{ reminders|selectattr('status','equalto','missed')|list|length }} missed</span> /
+      <span style="color:var(--warning);">{{ reminders|selectattr('status','equalto','pending')|list|length }} pending</span>
+    </p>
+  </div>
+  <a href="{{ url_for('medicines') }}" class="btn btn-primary">➕ Add Medicine</a>
+</div>
+
+{% if reminders %}
+<div class="glass-card fade-in" style="padding:1.5rem;margin-bottom:1.5rem;">
+
+  <!-- Summary Progress Bar -->
+  {% set total = reminders|length %}
+  {% set taken_ct = reminders|selectattr('status','equalto','taken')|list|length %}
+  {% if total > 0 %}
+  <div style="margin-bottom:1.5rem;">
+    <div style="display:flex;justify-content:space-between;margin-bottom:0.5rem;">
+      <span style="font-size:0.85rem;color:var(--text-muted);">Daily Progress</span>
+      <span style="font-size:0.85rem;font-weight:700;color:var(--accent-light);">{{ ((taken_ct/total)*100)|round|int }}%</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" data-width="{{ ((taken_ct/total)*100)|round|int }}" style="width:0%"></div>
+    </div>
+    <div style="display:flex;gap:1.5rem;margin-top:0.75rem;flex-wrap:wrap;">
+      <span style="font-size:0.8rem;color:var(--success);">✅ {{ taken_ct }} taken</span>
+      <span style="font-size:0.8rem;color:var(--danger);">❌ {{ reminders|selectattr('status','equalto','missed')|list|length }} missed</span>
+      <span style="font-size:0.8rem;color:var(--warning);">🕐 {{ reminders|selectattr('status','equalto','pending')|list|length }} pending</span>
+      <span style="font-size:0.8rem;color:var(--accent-light);">⏰ {{ reminders|selectattr('status','equalto','snoozed')|list|length }} snoozed</span>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Reminder List -->
+  {% for r in reminders %}
+  <div class="reminder-item reminder-item-{{ r.status }} slide-up" style="animation-delay:{{ loop.index0 * 0.06 }}s;" id="reminder-item-{{ r.id }}">
+
+    <!-- Time Badge -->
+    <div class="reminder-time-badge status-time-{{ r.status }}">
+      {{ r.reminder_time.strftime('%I:%M') if r.reminder_time else '--:--' }}<br>
+      <span style="font-size:0.68rem;opacity:0.8;">{{ r.reminder_time.strftime('%p') if r.reminder_time else '' }}</span>
+    </div>
+
+    <!-- Med Type Icon -->
+    <div class="med-type-icon-sm">
+      {% if r.get('medicine_type') == 'syrup' %}🧪
+      {% elif r.get('medicine_type') == 'injection' %}💉
+      {% elif r.get('medicine_type') == 'drops' %}💧
+      {% else %}💊{% endif %}
+    </div>
+
+    <!-- Info -->
+    <div style="flex:1;min-width:0;">
+      <div style="font-weight:700;font-size:0.98rem;">{{ r.medicine_name }}</div>
+      <div style="color:var(--text-muted);font-size:0.82rem;">{{ r.dosage }} · {{ r.timing or '' }}</div>
+      {% if r.status == 'snoozed' and r.snoozed_until %}
+      <div style="font-size:0.78rem;color:var(--accent-light);margin-top:0.2rem;">
+        ⏰ Snoozed until {{ r.snoozed_until.strftime('%I:%M %p') }}
+      </div>
+      {% endif %}
+      {% if r.status == 'taken' and r.taken_at %}
+      <div style="font-size:0.78rem;color:var(--success);margin-top:0.2rem;">
+        ✅ Taken at {{ r.taken_at.strftime('%I:%M %p') }}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Status Badge -->
+    <span class="status-badge status-{{ r.status }}">
+      {{ '✅' if r.status == 'taken' else '❌' if r.status == 'missed' else '⏰' if r.status == 'snoozed' else '🕐' }}
+      {{ r.status | capitalize }}
+    </span>
+
+    <!-- Actions -->
+    {% if r.status in ['pending', 'snoozed'] %}
+    <div class="reminder-action-group">
+      <button class="btn btn-success btn-sm reminder-action-btn" data-id="{{ r.id }}" data-status="taken" title="Mark Taken">✅ Taken</button>
+      <div class="snooze-group">
+        <button class="btn btn-ghost btn-sm reminder-action-btn" data-id="{{ r.id }}" data-status="snoozed" data-snooze="5" title="Snooze 5 min">⏰ 5m</button>
+        <button class="btn btn-ghost btn-sm reminder-action-btn" data-id="{{ r.id }}" data-status="snoozed" data-snooze="10" title="Snooze 10 min">⏰ 10m</button>
+      </div>
+      <button class="btn btn-danger btn-sm reminder-action-btn" data-id="{{ r.id }}" data-status="missed" title="Mark Missed">✗ Skip</button>
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<div class="glass-card empty-state fade-in" style="padding:4rem;">
+  <div class="empty-icon">⏰</div>
+  <p style="font-size:1.1rem;font-weight:600;margin-bottom:0.5rem;">No reminders scheduled for today</p>
+  <p style="color:var(--text-muted);margin-bottom:1.5rem;">Add medicines with reminder times to see them here</p>
+  <a href="{{ url_for('medicines') }}" class="btn btn-primary btn-lg">💊 Manage Medicines</a>
+</div>
+{% endif %}
+
+<!-- Recent History -->
+{% if history %}
+<div class="glass-card fade-in" style="padding:1.5rem;margin-top:1.5rem;">
+  <div class="section-title" style="margin-bottom:1.25rem;">📜 Recent History</div>
+  {% for h in history %}
+  <div style="display:flex;align-items:center;gap:1rem;padding:0.75rem 0;border-bottom:1px solid var(--glass-border);">
+    <span class="status-badge status-{{ h.action }}" style="flex-shrink:0;">
+      {{ '✅' if h.action == 'taken' else '❌' if h.action == 'missed' else '⏰' }}
+      {{ h.action | capitalize }}
+    </span>
+    <div style="flex:1;">
+      <div style="font-weight:600;font-size:0.9rem;">{{ h.medicine_name or 'Unknown' }}</div>
+      <div style="font-size:0.78rem;color:var(--text-muted);">
+        {{ h.action_at.strftime('%b %d, %I:%M %p') if h.action_at else '' }}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- Legend -->
+<div class="glass-card fade-in" style="padding:1.25rem;margin-top:1.5rem;display:flex;gap:1.5rem;flex-wrap:wrap;align-items:center;">
+  <span style="font-size:0.82rem;color:var(--text-muted);font-weight:600;">Legend:</span>
+  <span class="status-badge status-pending">🕐 Pending</span>
+  <span class="status-badge status-taken">✅ Taken</span>
+  <span class="status-badge status-missed">❌ Missed</span>
+  <span class="status-badge status-snoozed">⏰ Snoozed</span>
+  <span style="font-size:0.8rem;color:var(--text-muted);margin-left:auto;">5m / 10m snooze options available</span>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelectorAll('.reminder-action-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.id;
+      const status = btn.dataset.status;
+      const snooze = btn.dataset.snooze || 10;
+      btn.disabled = true;
+      btn.innerHTML = '<span class="loader"></span>';
+      const fd = new FormData();
+      fd.append('status', status);
+      fd.append('snooze_mins', snooze);
+      try {
+        const res = await fetch(`/reminders/update/${id}`, { method: 'POST', body: fd });
+        const data = await res.json();
+        if (data.success) {
+          const msgs = {
+            taken: '✅ Marked as taken!',
+            snoozed: `⏰ Snoozed for ${snooze} min`,
+            missed: '❌ Marked as missed'
+          };
+          Toast.show(msgs[status] || 'Updated!', status === 'taken' ? 'success' : status === 'missed' ? 'error' : 'info');
+          if (status === 'missed' && data.contacts_notified > 0) {
+            Toast.show(`📲 Alert sent to ${data.contacts_notified} family contact(s)`, 'warning', 5000);
+          }
+          setTimeout(() => location.reload(), 800);
+        } else {
+          Toast.show(data.message || 'Error updating', 'error');
+          btn.disabled = false;
+        }
+      } catch(e) {
+        Toast.show('Network error', 'error');
+        btn.disabled = false;
+      }
+    });
+  });
+</script>
+{% endblock %}

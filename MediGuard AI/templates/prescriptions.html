@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% block title %}Prescriptions{% endblock %}
+{% block page_id %}prescriptions{% endblock %}
+
+{% block content %}
+<div class="page-header slide-up">
+  <div>
+    <h1 class="page-title">📷 <span>Prescriptions</span></h1>
+    <p class="page-subtitle">Upload and manage your prescription images securely</p>
+  </div>
+</div>
+
+<div class="prescriptions-layout fade-in">
+
+  <!-- Upload Panel -->
+  <div class="glass-card" style="padding:1.75rem;">
+    <div class="section-title" style="margin-bottom:1.25rem;">📤 Upload Prescription</div>
+
+    <form id="prescription-form" enctype="multipart/form-data" novalidate>
+      <!-- Drop Zone -->
+      <div class="upload-zone" id="upload-zone">
+        <div class="upload-icon">🖼️</div>
+        <p class="upload-text" style="font-weight:600;margin-bottom:0.25rem;">Drag & drop your file here</p>
+        <p class="upload-text" style="font-size:0.82rem;color:var(--text-muted);">or click to browse files</p>
+        <p style="font-size:0.78rem;color:var(--text-muted);margin-top:0.5rem;">PNG, JPG, JPEG, GIF, PDF · Max 16MB</p>
+        <input type="file" id="prescription-file" name="file" accept=".png,.jpg,.jpeg,.gif,.pdf" style="display:none;" />
+      </div>
+
+      <!-- File Info Bar -->
+      <div id="file-info-bar" style="display:none;margin-top:0.75rem;padding:0.75rem;background:rgba(0,180,216,0.08);border-radius:10px;border:1px solid var(--glass-border);display:flex;align-items:center;gap:0.75rem;">
+        <span id="file-icon" style="font-size:1.5rem;">📄</span>
+        <div style="flex:1;min-width:0;">
+          <div id="file-name" style="font-weight:600;font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+          <div id="file-size" style="font-size:0.78rem;color:var(--text-muted);"></div>
+        </div>
+        <button type="button" id="clear-file-btn" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:1.1rem;" title="Remove">✕</button>
+      </div>
+
+      <!-- Image Preview -->
+      <div id="upload-preview" style="margin-top:0.75rem;"></div>
+
+      <!-- Notes -->
+      <div class="form-group" style="margin-top:1rem;">
+        <label class="form-label">📝 Notes (optional)</label>
+        <textarea name="notes" class="form-control" placeholder="e.g. Dr. Smith – Cardiology visit, April 2025" rows="3"></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary w-100 btn-lg" id="upload-btn" style="margin-top:0.25rem;" disabled>
+        📤 Upload Prescription
+      </button>
+    </form>
+
+    <!-- Tips -->
+    <div style="margin-top:1.5rem;padding:1rem;background:rgba(0,180,216,0.06);border-radius:10px;border-left:3px solid var(--accent);">
+      <p style="font-size:0.82rem;color:var(--text-secondary);font-weight:600;margin-bottom:0.5rem;">💡 Tips for a good scan:</p>
+      <ul style="font-size:0.8rem;color:var(--text-muted);padding-left:1.25rem;line-height:1.9;">
+        <li>Ensure all text is clearly readable</li>
+        <li>Capture the complete prescription</li>
+        <li>Use good lighting, avoid shadows</li>
+        <li>PDF format works best for text documents</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Gallery -->
+  <div class="glass-card" style="padding:1.75rem;">
+    <div class="section-header" style="margin-bottom:1.25rem;">
+      <div class="section-title">🗂️ My Prescriptions</div>
+      <span class="status-badge status-pending" style="font-size:0.8rem;">{{ prescriptions|length }} file{{ 's' if prescriptions|length != 1 else '' }}</span>
+    </div>
+
+    {% if prescriptions %}
+    <div class="prescription-grid">
+      {% for p in prescriptions %}
+      <div class="prescription-card glass-card" id="presc-{{ p.id }}">
+        {% set ext = p.file_path.rsplit('.',1)[-1].lower() %}
+        {% if ext in ['png','jpg','jpeg','gif'] %}
+        <a href="{{ url_for('uploaded_file', filename=p.file_path) }}" target="_blank" class="prescription-thumb-link">
+          <img class="prescription-img" src="{{ url_for('uploaded_file', filename=p.file_path) }}"
+               alt="{{ p.original_filename }}" loading="lazy" />
+          <div class="prescription-overlay">
+            <span>👁 View</span>
+          </div>
+        </a>
+        {% else %}
+        <a href="{{ url_for('uploaded_file', filename=p.file_path) }}" target="_blank" class="prescription-thumb-link pdf-thumb">
+          <div class="pdf-icon">📄</div>
+          <div style="color:var(--text-muted);font-size:0.78rem;margin-top:0.25rem;">PDF Document</div>
+          <div class="prescription-overlay"><span>📥 Download</span></div>
+        </a>
+        {% endif %}
+        <div class="prescription-info">
+          <div class="prescription-name" title="{{ p.original_filename }}">
+            {{ p.original_filename }}
+          </div>
+          <div class="prescription-date">
+            {{ p.uploaded_at.strftime('%b %d, %Y · %I:%M %p') if p.uploaded_at else '' }}
+          </div>
+          {% if p.notes %}
+          <div style="font-size:0.76rem;color:var(--text-muted);margin-top:0.3rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="{{ p.notes }}">{{ p.notes }}</div>
+          {% endif %}
+          <div style="display:flex;gap:0.4rem;margin-top:0.6rem;">
+            <a href="{{ url_for('uploaded_file', filename=p.file_path) }}" target="_blank"
+               class="btn btn-ghost btn-sm" style="flex:1;justify-content:center;">👁 View</a>
+            <button class="btn btn-danger btn-sm delete-presc-btn" data-id="{{ p.id }}" title="Delete">🗑️</button>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:3rem;">
+      <div class="empty-icon">📋</div>
+      <p style="font-weight:600;margin-bottom:0.25rem;">No prescriptions uploaded yet</p>
+      <p style="color:var(--text-muted);font-size:0.85rem;">Use the upload form to add your first prescription</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const uploadZone = document.getElementById('upload-zone');
+  const fileInput  = document.getElementById('prescription-file');
+  const preview    = document.getElementById('upload-preview');
+  const fileBar    = document.getElementById('file-info-bar');
+  const fileName   = document.getElementById('file-name');
+  const fileSize   = document.getElementById('file-size');
+  const fileIcon   = document.getElementById('file-icon');
+  const uploadBtn  = document.getElementById('upload-btn');
+  const clearBtn   = document.getElementById('clear-file-btn');
+
+  function formatBytes(b) {
+    if (b < 1024) return b + ' B';
+    if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+    return (b/1048576).toFixed(1) + ' MB';
+  }
+
+  function handleFile(file) {
+    if (!file) return;
+    const allowed = ['image/png','image/jpeg','image/gif','application/pdf'];
+    if (!allowed.includes(file.type)) {
+      Toast.show('Invalid file type. Use PNG, JPG, GIF or PDF.', 'error'); return;
+    }
+    if (file.size > 16*1024*1024) {
+      Toast.show('File too large. Max 16MB.', 'error'); return;
+    }
+
+    // Show file info
+    fileBar.style.display = 'flex';
+    fileName.textContent = file.name;
+    fileSize.textContent = formatBytes(file.size);
+    fileIcon.textContent = file.type === 'application/pdf' ? '📄' : '🖼️';
+    uploadBtn.disabled = false;
+    uploadBtn.textContent = '📤 Upload ' + file.name.substring(0,25) + (file.name.length>25?'…':'');
+
+    // Image preview
+    if (file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        preview.innerHTML = `<img src="${e.target.result}" style="width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-top:0.5rem;border:1px solid var(--glass-border);" alt="Preview">`;
+      };
+      reader.readAsDataURL(file);
+    } else {
+      preview.innerHTML = '';
+    }
+  }
+
+  uploadZone.addEventListener('click', () => fileInput.click());
+  uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+  uploadZone.addEventListener('drop', e => {
+    e.preventDefault(); uploadZone.classList.remove('dragover');
+    if (e.dataTransfer.files[0]) {
+      // Assign to input
+      const dt = new DataTransfer();
+      dt.items.add(e.dataTransfer.files[0]);
+      fileInput.files = dt.files;
+      handleFile(e.dataTransfer.files[0]);
+    }
+  });
+  fileInput.addEventListener('change', () => handleFile(fileInput.files[0]));
+
+  clearBtn?.addEventListener('click', () => {
+    fileInput.value = '';
+    fileBar.style.display = 'none';
+    preview.innerHTML = '';
+    uploadBtn.disabled = true;
+    uploadBtn.textContent = '📤 Upload Prescription';
+  });
+
+  // Upload form
+  document.getElementById('prescription-form')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!fileInput.files[0]) { Toast.show('Please select a file first', 'error'); return; }
+    const btn = document.getElementById('upload-btn');
+    btn.innerHTML = '<span class="loader"></span> Uploading…';
+    btn.disabled = true;
+    try {
+      const res = await fetch('/prescriptions/upload', { method:'POST', body: new FormData(e.target) });
+      const data = await res.json();
+      if (data.success) {
+        Toast.show('✅ ' + data.message, 'success');
+        setTimeout(() => location.reload(), 900);
+      } else {
+        Toast.show(data.message || 'Upload failed', 'error');
+        btn.innerHTML = '📤 Upload Prescription';
+        btn.disabled = false;
+      }
+    } catch(err) {
+      Toast.show('Network error', 'error');
+      btn.innerHTML = '📤 Upload Prescription';
+      btn.disabled = false;
+    }
+  });
+
+  // Delete prescription
+  document.querySelectorAll('.delete-presc-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('Delete this prescription permanently?')) return;
+      const id = btn.dataset.id;
+      try {
+        const res = await fetch(`/prescriptions/delete/${id}`, { method:'POST' });
+        const data = await res.json();
+        if (data.success) {
+          Toast.show('Prescription deleted', 'success');
+          document.getElementById(`presc-${id}`)?.remove();
+        } else {
+          Toast.show(data.message || 'Error', 'error');
+        }
+      } catch(e) { Toast.show('Network error', 'error'); }
+    });
+  });
+</script>
+{% endblock %}

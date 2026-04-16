@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block page_id %}settings{% endblock %}
+
+{% block content %}
+<div class="page-header slide-up">
+  <div>
+    <h1 class="page-title">⚙️ <span>Settings</span></h1>
+    <p class="page-subtitle">Customize your SmartMed AI experience</p>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1.2fr 1fr;gap:1.5rem;" class="fade-in">
+
+  <!-- Left Column -->
+  <div style="display:flex;flex-direction:column;gap:1.5rem;">
+
+    <!-- Profile Card -->
+    <div class="glass-card" style="padding:1.75rem;">
+      <div class="section-title" style="margin-bottom:1.5rem;">👤 Profile Information</div>
+
+      <div style="display:flex;align-items:center;gap:1.25rem;margin-bottom:1.75rem;">
+        <div style="width:72px;height:72px;border-radius:50%;background:var(--gradient-main);display:flex;align-items:center;justify-content:center;font-size:1.8rem;font-weight:700;box-shadow:0 8px 25px var(--accent-glow);">
+          {{ user.name[0].upper() if user and user.name else 'U' }}
+        </div>
+        <div>
+          <div style="font-weight:700;font-size:1.1rem;">{{ user.name if user else '—' }}</div>
+          <div style="color:var(--text-muted);font-size:0.88rem;">{{ user.email if user else '—' }}</div>
+          <div style="margin-top:0.4rem;">
+            <span class="tag timing">{{ user.gender | capitalize if user and user.gender else 'N/A' }}</span>
+            <span class="tag frequency">Age: {{ user.age if user and user.age else 'N/A' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding:1rem;background:rgba(99,102,241,0.08);border-radius:12px;border:1px solid rgba(99,102,241,0.15);">
+        <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:0.5rem;">Member since</div>
+        <div style="font-weight:600;">{{ user.created_at.strftime('%B %d, %Y') if user and user.created_at else 'N/A' }}</div>
+      </div>
+    </div>
+
+    <!-- Appearance Settings -->
+    <div class="glass-card" style="padding:1.75rem;">
+      <div class="section-title" style="margin-bottom:1.25rem;">🎨 Appearance</div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <div class="title">🌙 Dark Mode</div>
+          <div class="desc">Switch between dark and light interface</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="dark-mode-toggle" {{ 'checked' if user and user.dark_mode else '' }} />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-row" style="border:none;">
+        <div class="setting-label">
+          <div class="title">🌍 Language</div>
+          <div class="desc">Choose your preferred display language</div>
+        </div>
+        <select id="language-select" class="form-control" style="width:auto;">
+          <option value="en" {{ 'selected' if not user or user.language == 'en' else '' }}>English</option>
+          <option value="hi" {{ 'selected' if user and user.language == 'hi' else '' }}>हिंदी (Hindi)</option>
+          <option value="ta" {{ 'selected' if user and user.language == 'ta' else '' }}>தமிழ் (Tamil)</option>
+          <option value="te" {{ 'selected' if user and user.language == 'te' else '' }}>తెలుగు (Telugu)</option>
+          <option value="ar" {{ 'selected' if user and user.language == 'ar' else '' }}>العربية (Arabic)</option>
+          <option value="fr" {{ 'selected' if user and user.language == 'fr' else '' }}>Français (French)</option>
+          <option value="es" {{ 'selected' if user and user.language == 'es' else '' }}>Español (Spanish)</option>
+        </select>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Right Column -->
+  <div style="display:flex;flex-direction:column;gap:1.5rem;">
+
+    <!-- Notification Settings -->
+    <div class="glass-card" style="padding:1.75rem;">
+      <div class="section-title" style="margin-bottom:1.25rem;">🔔 Notifications</div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <div class="title">🔔 Push Notifications</div>
+          <div class="desc">Receive in-browser reminder alerts</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="notifications-toggle" {{ 'checked' if not user or user.notifications_enabled else '' }} />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <div class="title">📢 Family Alerts</div>
+          <div class="desc">Notify family when doses are missed</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="family-alerts-toggle" checked />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-row" style="border:none;">
+        <div class="setting-label">
+          <div class="title">🎵 Sound Alerts</div>
+          <div class="desc">Play sound with reminders</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="sound-toggle" checked />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Emergency Info -->
+    <div class="glass-card" style="padding:1.75rem;">
+      <div class="section-title" style="margin-bottom:1.25rem;">🚨 Emergency Mode</div>
+      <p style="color:var(--text-muted);font-size:0.88rem;margin-bottom:1.25rem;">
+        The SOS button on your dashboard instantly alerts all family contacts and shows emergency contacts.
+      </p>
+      <div style="padding:0.75rem;background:rgba(239,68,68,0.08);border-radius:10px;border:1px solid rgba(239,68,68,0.2);font-size:0.85rem;margin-bottom:1rem;">
+        <strong style="color:var(--danger);">Emergency Hotline:</strong>
+        <div style="color:var(--text-muted);margin-top:0.25rem;">Local Emergency: <a href="tel:911" style="color:var(--accent-light);">911</a></div>
+        <div style="color:var(--text-muted);">Poison Control: <a href="tel:1800" style="color:var(--accent-light);">1-800-222-1222</a></div>
+      </div>
+      <button class="btn btn-danger w-100" id="test-emergency-btn">🧪 Test Emergency Alert</button>
+    </div>
+
+    <!-- Data & Privacy -->
+    <div class="glass-card" style="padding:1.75rem;">
+      <div class="section-title" style="margin-bottom:1.25rem;">🔒 Data & Privacy</div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <div class="title">📊 Analytics</div>
+          <div class="desc">Help improve SmartMed with usage data</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" checked />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <div class="title">🔐 App Privacy Lock (PIN)</div>
+          <div class="desc">Require PIN to open app</div>
+        </div>
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+          <input type="password" id="pin-input" class="form-control" placeholder="Enter PIN" value="{{ user.pin or '' }}" style="width: 100px; text-align: center; letter-spacing: 2px;" maxlength="4" />
+          <button class="btn btn-primary btn-sm" onclick="saveAllSettings()">Save</button>
+        </div>
+      </div>
+
+      <div style="border:none;padding-top:1rem;">
+        <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:1rem;">
+          Your health data is stored locally and never shared without consent.
+        </p>
+        <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+          <button class="btn btn-ghost btn-sm" onclick="Toast.show('Data export feature coming soon!','info')">📥 Export Data</button>
+          <a href="{{ url_for('logout') }}" class="btn btn-danger btn-sm">🚪 Logout</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- About Section -->
+<div class="glass-card fade-in" style="padding:1.75rem;margin-top:1.5rem;text-align:center;">
+  <div style="font-size:2.5rem;margin-bottom:0.75rem;">💊</div>
+  <h3 style="font-family:'Space Grotesk',sans-serif;font-size:1.3rem;margin-bottom:0.25rem;">SmartMed AI</h3>
+  <p style="color:var(--text-muted);font-size:0.88rem;">Intelligent Medicine Reminder System · v1.0.0</p>
+  <div style="display:flex;justify-content:center;gap:2rem;margin-top:1.25rem;flex-wrap:wrap;">
+    <div style="text-align:center;">
+      <div style="font-size:1.5rem;font-weight:700;font-family:'Space Grotesk',sans-serif;color:var(--accent-light);">API</div>
+      <div style="font-size:0.78rem;color:var(--text-muted);">REST Ready</div>
+    </div>
+    <div style="text-align:center;">
+      <div style="font-size:1.5rem;font-weight:700;font-family:'Space Grotesk',sans-serif;color:var(--success);">DB</div>
+      <div style="font-size:0.78rem;color:var(--text-muted);">MySQL Backend</div>
+    </div>
+    <div style="text-align:center;">
+      <div style="font-size:1.5rem;font-weight:700;font-family:'Space Grotesk',sans-serif;color:var(--purple);">🔒</div>
+      <div style="font-size:0.78rem;color:var(--text-muted);">Auth Protected</div>
+    </div>
+    <div style="text-align:center;">
+      <div style="font-size:1.5rem;font-weight:700;font-family:'Space Grotesk',sans-serif;color:var(--pink);">📱</div>
+      <div style="font-size:0.78rem;color:var(--text-muted);">Responsive</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Test emergency
+  document.getElementById('test-emergency-btn')?.addEventListener('click', async () => {
+    const res = await fetch('/family/alert', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ message: '🧪 TEST: This is a SmartMed emergency alert test.' })
+    });
+    const data = await res.json();
+    Toast.show(`Test alert simulated to ${data.contacts_notified || 0} contact(s)!`, 'success', 5000);
+  });
+
+  // Save settings when toggles change
+  function saveAllSettings() {
+    const payload = {
+      dark_mode: document.getElementById('dark-mode-toggle')?.checked ?? true,
+      notifications: document.getElementById('notifications-toggle')?.checked ?? true,
+      language: document.getElementById('language-select')?.value ?? 'en',
+      pin: document.getElementById('pin-input')?.value || null
+    };
+    fetch('/settings/update', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    }).then(r => r.json()).then(d => {
+      if (d.success) Toast.show('Settings saved!', 'success');
+    }).catch(() => {});
+  }
+
+  ['dark-mode-toggle','notifications-toggle','family-alerts-toggle','sound-toggle'].forEach(id => {
+    document.getElementById(id)?.addEventListener('change', saveAllSettings);
+  });
+  document.getElementById('language-select')?.addEventListener('change', saveAllSettings);
+</script>
+{% endblock %}

@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+{% block title %}Family Alerts{% endblock %}
+{% block page_id %}family{% endblock %}
+
+{% block content %}
+<div class="page-header slide-up">
+  <div>
+    <h1 class="page-title">👨‍👩‍👧 <span>Family Alerts</span></h1>
+    <p class="page-subtitle">Keep your loved ones informed about your medication</p>
+  </div>
+  <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+    <button id="send-alert-btn" class="btn btn-danger">📢 Simulate Alert</button>
+    <button class="btn btn-primary" onclick="Modal.open('add-contact-modal')">➕ Add Contact</button>
+  </div>
+</div>
+
+<!-- Info Banner -->
+<div class="alert alert-info fade-in" style="margin-bottom:1.5rem;">
+  <span>ℹ️</span>
+  <div>
+    <strong>How it works:</strong> When you miss a dose, MediGuard AI automatically logs an alert to all your family contacts. In a real deployment this sends actual SMS/email messages. Alerts are stored in your database with full history.
+  </div>
+</div>
+
+<div class="family-layout fade-in">
+
+  <!-- Add Contact Card -->
+  <div class="glass-card" style="padding:1.75rem;">
+    <div class="section-title" style="margin-bottom:1.25rem;">➕ Add Family Contact</div>
+    <form id="add-contact-form" novalidate>
+      <div class="form-group">
+        <label class="form-label">👤 Full Name *</label>
+        <input type="text" id="contact-name" class="form-control" placeholder="e.g. Sarah Johnson" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label">📞 Phone Number</label>
+        <input type="tel" id="contact-phone" class="form-control" placeholder="+91 98765 43210" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">📧 Email (optional)</label>
+        <input type="email" id="contact-email" class="form-control" placeholder="family@example.com" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">🏠 Relationship</label>
+        <select id="contact-relationship" class="form-control">
+          <option value="">Select relationship</option>
+          <option value="Spouse/Partner">Spouse / Partner</option>
+          <option value="Parent">Parent</option>
+          <option value="Child">Child</option>
+          <option value="Sibling">Sibling</option>
+          <option value="Guardian">Guardian</option>
+          <option value="Friend">Friend</option>
+          <option value="Caregiver">Caregiver</option>
+          <option value="Doctor">Doctor</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary w-100">💾 Add Contact</button>
+    </form>
+  </div>
+
+  <!-- Contacts List -->
+  <div style="display:flex;flex-direction:column;gap:1.5rem;">
+
+    <div class="glass-card" style="padding:1.75rem;">
+      <div class="section-header" style="margin-bottom:1.25rem;">
+        <div class="section-title">📋 My Family Contacts</div>
+        <span class="status-badge status-pending">{{ contacts|length }} contact{{ 's' if contacts|length != 1 else '' }}</span>
+      </div>
+
+      {% if contacts %}
+        {% for c in contacts %}
+        <div class="contact-card" id="contact-{{ c.id }}">
+          <div class="contact-avatar">{{ c.name[0].upper() }}</div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-weight:700;font-size:0.95rem;">{{ c.name }}</div>
+            <div style="color:var(--text-muted);font-size:0.82rem;margin-top:0.15rem;">
+              {% if c.phone %}📞 {{ c.phone }}{% endif %}
+              {% if c.email %} · 📧 {{ c.email }}{% endif %}
+            </div>
+            {% if c.relationship %}
+            <span class="tag" style="margin-top:0.35rem;display:inline-block;color:var(--purple);border-color:rgba(124,77,255,0.3);">{{ c.relationship }}</span>
+            {% endif %}
+          </div>
+          <button class="btn btn-danger btn-icon delete-contact-btn" data-id="{{ c.id }}" title="Remove">🗑️</button>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-icon">👨‍👩‍👧</div>
+          <p style="font-weight:600;">No contacts added yet</p>
+          <p style="color:var(--text-muted);font-size:0.85rem;">Add family members to receive dose-missed alerts</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Alert Log -->
+    <div class="glass-card" style="padding:1.75rem;">
+      <div class="section-title" style="margin-bottom:1.25rem;">📜 Alert History</div>
+      {% if alert_logs %}
+        {% for log in alert_logs %}
+        <div style="display:flex;gap:0.75rem;align-items:flex-start;padding:0.75rem 0;border-bottom:1px solid var(--glass-border);">
+          <div style="font-size:1.2rem;flex-shrink:0;">
+            {{ '🚨' if log.alert_type == 'emergency' else '❌' if log.alert_type == 'missed_dose' else '📢' }}
+          </div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:0.88rem;font-weight:600;color:{{ 'var(--danger)' if log.alert_type == 'emergency' else 'var(--warning)' if log.alert_type == 'missed_dose' else 'var(--accent-light)' }};">
+              {{ log.alert_type | replace('_',' ') | title }}
+            </div>
+            <div style="font-size:0.8rem;color:var(--text-muted);">{{ log.message }}</div>
+            <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.2rem;">
+              {{ log.sent_at.strftime('%b %d, %Y – %I:%M %p') if log.sent_at else '' }}
+              {% if log.contact_name %} · To: {{ log.contact_name }}{% endif %}
+            </div>
+          </div>
+          <span class="status-badge" style="background:rgba({{ '255,82,82' if log.alert_type=='emergency' else '255,202,40' if log.alert_type=='missed_dose' else '0,180,216' }},0.12);color:var(--{{ 'danger' if log.alert_type=='emergency' else 'warning' if log.alert_type=='missed_dose' else 'accent-light' }});">
+            Logged
+          </span>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state" style="padding:2rem;">
+          <div class="empty-icon" style="font-size:2rem;">📭</div>
+          <p style="font-size:0.9rem;">No alerts sent yet</p>
+        </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+<!-- Alert Scenarios -->
+<div class="glass-card fade-in" style="padding:1.75rem;margin-top:1.5rem;">
+  <div class="section-title" style="margin-bottom:1.25rem;">🔔 Alert Scenarios</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;">
+    <div class="scenario-card" style="--sc:var(--danger);">
+      <div class="scenario-icon">❌</div>
+      <div class="scenario-title">Dose Missed</div>
+      <div class="scenario-desc">Auto-alert when a reminder is marked missed</div>
+    </div>
+    <div class="scenario-card" style="--sc:var(--warning);">
+      <div class="scenario-icon">⏰</div>
+      <div class="scenario-title">Repeated Snooze</div>
+      <div class="scenario-desc">Alert after multiple snoozes without taking dose</div>
+    </div>
+    <div class="scenario-card" style="--sc:var(--danger);">
+      <div class="scenario-icon">🚨</div>
+      <div class="scenario-title">Emergency SOS</div>
+      <div class="scenario-desc">Instant alert when SOS button is pressed</div>
+    </div>
+    <div class="scenario-card" style="--sc:var(--accent-light);">
+      <div class="scenario-icon">📢</div>
+      <div class="scenario-title">Manual Alert</div>
+      <div class="scenario-desc">Use "Simulate Alert" button to test contacts</div>
+    </div>
+  </div>
+</div>
+
+<!-- Alert Confirmation Popup (shown after send) -->
+<div id="alert-confirm" style="display:none;position:fixed;bottom:2rem;left:50%;transform:translateX(-50%);z-index:9500;background:rgba(4,16,34,0.95);border:1px solid var(--success);border-radius:16px;padding:1.25rem 2rem;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.5);">
+  <div style="font-size:1.5rem;margin-bottom:0.5rem;">✅</div>
+  <div style="font-weight:700;color:var(--success);margin-bottom:0.25rem;">Alert Sent!</div>
+  <div id="alert-confirm-msg" style="font-size:0.85rem;color:var(--text-muted);"></div>
+</div>
+
+<button class="fab" onclick="Modal.open('add-contact-modal')" title="Add Contact">＋</button>
+<div class="modal-overlay" id="add-contact-modal">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-header">
+      <div class="modal-title">➕ Add Contact Quickly</div>
+      <button class="modal-close" onclick="Modal.close('add-contact-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--text-muted);font-size:0.88rem;margin-bottom:1rem;">Use the form on the left panel to add contacts.</p>
+      <button class="btn btn-ghost w-100" onclick="Modal.close('add-contact-modal');window.scrollTo({top:0,behavior:'smooth'});">📝 Go to Form</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Add contact form
+  document.getElementById('add-contact-form')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const name = document.getElementById('contact-name').value.trim();
+    if (!name) { Toast.show('Contact name is required', 'error'); return; }
+    const btn = e.target.querySelector('[type="submit"]');
+    btn.innerHTML = '<span class="loader"></span>';
+    btn.disabled = true;
+    try {
+      const res = await fetch('/family/add', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+          name,
+          phone: document.getElementById('contact-phone').value,
+          email: document.getElementById('contact-email').value,
+          relationship: document.getElementById('contact-relationship').value
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        Toast.show('✅ Contact added!', 'success');
+        setTimeout(() => location.reload(), 700);
+      } else {
+        Toast.show(data.message || 'Error adding contact', 'error');
+      }
+    } catch(e) { Toast.show('Network error', 'error'); }
+    finally { btn.innerHTML = '💾 Add Contact'; btn.disabled = false; }
+  });
+
+  // Delete contacts
+  document.querySelectorAll('.delete-contact-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('Remove this family contact?')) return;
+      try {
+        const res = await fetch(`/family/delete/${btn.dataset.id}`, {method:'POST'});
+        const data = await res.json();
+        if (data.success) {
+          Toast.show('Contact removed', 'success');
+          document.getElementById(`contact-${btn.dataset.id}`)?.remove();
+        } else Toast.show(data.message || 'Error', 'error');
+      } catch(e) { Toast.show('Network error', 'error'); }
+    });
+  });
+
+  // Send alert button
+  document.getElementById('send-alert-btn')?.addEventListener('click', async () => {
+    const btn = document.getElementById('send-alert-btn');
+    btn.innerHTML = '<span class="loader"></span> Sending…';
+    btn.disabled = true;
+    try {
+      const res = await fetch('/family/alert', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ message: '📢 Manual test alert – please check on the patient.', type: 'manual' })
+      });
+      const data = await res.json();
+      if (data.success) {
+        const confirmEl = document.getElementById('alert-confirm');
+        document.getElementById('alert-confirm-msg').textContent =
+          `Alert logged for ${data.contacts_notified} contact(s) at ${new Date().toLocaleTimeString()}`;
+        confirmEl.style.display = 'block';
+        setTimeout(() => { confirmEl.style.display = 'none'; }, 4000);
+        Toast.show(`📲 Alert simulated to ${data.contacts_notified} contact(s)`, 'success', 5000);
+      } else {
+        Toast.show(data.message || 'Error sending', 'error');
+      }
+    } catch(e) { Toast.show('Network error', 'error'); }
+    finally { btn.innerHTML = '📢 Simulate Alert'; btn.disabled = false; }
+  });
+</script>
+{% endblock %}

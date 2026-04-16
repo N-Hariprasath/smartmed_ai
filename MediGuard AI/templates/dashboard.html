@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_id %}dashboard{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="page-header slide-up">
+  <div>
+    <h1 class="page-title">Good {{ 'Morning' if now.hour < 12 else 'Afternoon' if now.hour < 17 else 'Evening' }},
+      <span>{{ session.get('user_name', 'User').split()[0] }}!</span>
+    </h1>
+    <p class="page-subtitle">{{ now.strftime('%A, %B %d %Y') }} · Your health overview</p>
+  </div>
+  <div class="page-header-actions">
+    <button id="emergency-btn" class="emergency-btn" title="Emergency SOS">
+      🚨 <span class="emergency-text">SOS</span>
+    </button>
+    <button id="voice-btn" class="voice-btn" title="Voice Reminder">🎤</button>
+    <a href="{{ url_for('medicines') }}" class="btn btn-primary" title="Add Medicine">➕ Add Medicine</a>
+  </div>
+</div>
+
+<!-- Interaction Alerts (populated by JS) -->
+<div id="interaction-alerts" class="mb-2"></div>
+
+<!-- Stats Grid -->
+<div class="stats-grid fade-in">
+  <!-- Adherence Ring -->
+  <div class="glass-card stat-card accent">
+    <div class="stat-ring-layout">
+      <div class="adherence-ring">
+        <svg width="110" height="110" viewBox="0 0 110 110">
+          <defs>
+            <linearGradient id="ring-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:#00b4d8" />
+              <stop offset="100%" style="stop-color:#7c4dff" />
+            </linearGradient>
+          </defs>
+          <circle class="ring-bg" cx="55" cy="55" r="46" />
+          <circle class="ring-fill" cx="55" cy="55" r="46" data-pct="{{ adherence }}" />
+        </svg>
+        <div class="ring-text">
+          <div class="ring-pct">{{ adherence }}%</div>
+          <div class="ring-label-sm">Adherence</div>
+        </div>
+      </div>
+      <div class="stat-ring-info">
+        <div class="stat-value" data-target="{{ adherence }}" data-suffix="%">{{ adherence }}%</div>
+        <div class="stat-label">7-Day Adherence</div>
+        <div class="stat-change {{ 'up' if adherence >= 70 else 'down' }}">
+          {{ '↑ On track' if adherence >= 70 else '↓ Needs attention' }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Doses Taken -->
+  <div class="glass-card stat-card success">
+    <div class="stat-icon">✅</div>
+    <div class="stat-value" style="color:var(--success);" data-target="{{ taken }}">{{ taken }}</div>
+    <div class="stat-label">Doses Taken (7 days)</div>
+    <div class="stat-change up">of {{ total }} total</div>
+  </div>
+
+  <!-- Missed -->
+  <div class="glass-card stat-card danger">
+    <div class="stat-icon">❌</div>
+    <div class="stat-value" style="color:var(--danger);" data-target="{{ missed }}">{{ missed }}</div>
+    <div class="stat-label">Doses Missed (7 days)</div>
+    <div class="stat-change {{ 'up' if missed == 0 else 'down' }}">
+      {{ '✓ None missed' if missed == 0 else '↓ Review your schedule' }}
+    </div>
+  </div>
+
+  <!-- Next Reminder -->
+  <div class="glass-card stat-card warning">
+    <div class="stat-icon">🔔</div>
+    {% if next_reminder %}
+      <div class="stat-value" style="color:var(--accent-light);font-size:1.4rem;">
+        {{ next_reminder.reminder_time.strftime('%I:%M %p') if next_reminder.reminder_time else '—' }}
+      </div>
+      <div class="stat-label">Next: {{ next_reminder.medicine_name }}</div>
+      <div class="stat-change">{{ next_reminder.dosage }}</div>
+    {% else %}
+      <div class="stat-value" style="color:var(--success);">✓</div>
+      <div class="stat-label">All done for today!</div>
+      <div class="stat-change up">Great job!</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Countdown Timer (shows when there's a next reminder) -->
+{% if next_reminder %}
+<div class="glass-card countdown-card fade-in" style="padding:1rem 1.5rem;margin-bottom:1.5rem;display:flex;align-items:center;gap:1rem;">
+  <div style="font-size:1.5rem;">⏱️</div>
+  <div style="flex:1;">
+    <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:0.2rem;">Next reminder in</div>
+    <div id="countdown-timer" style="font-size:1.5rem;font-weight:800;font-family:'Space Grotesk',sans-serif;color:var(--accent-light);" 
+         data-time="{{ next_reminder.reminder_time }}">—</div>
+  </div>
+  <div>
+    <span class="status-badge status-pending">{{ next_reminder.medicine_name }}</span>
+  </div>
+</div>
+{% endif %}
+
+<!-- Main Grid -->
+<div class="dashboard-grid fade-in">
+
+  <!-- Today's Reminders List -->
+  <div class="glass-card dash-reminders-card">
+    <div class="section-header">
+      <div class="section-title">⏰ Today's Medicines</div>
+      <a href="{{ url_for('reminders') }}" class="btn btn-ghost btn-sm">View All →</a>
+    </div>
+
+    {% if todays_reminders %}
+      {% for r in todays_reminders %}
+      <div class="reminder-item reminder-item-{{ r.status }}" style="animation-delay:{{ loop.index0 * 0.06 }}s">
+        <div class="reminder-time-badge status-time-{{ r.status }}">
+          {{ r.reminder_time.strftime('%I:%M') if r.reminder_time else '--:--' }}<br>
+          <span style="font-size:0.68rem;opacity:0.8">{{ r.reminder_time.strftime('%p') if r.reminder_time else '' }}</span>
+        </div>
+        <div class="med-type-icon" data-type="{{ r.get('medicine_type','tablet') }}">
+          {{ '💊' if r.get('medicine_type','tablet') == 'tablet' else '🧪' if r.get('medicine_type') == 'syrup' else '💉' if r.get('medicine_type') == 'injection' else '💊' }}
+        </div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-weight:700;font-size:0.95rem;">{{ r.medicine_name }}</div>
+          <div style="color:var(--text-muted);font-size:0.82rem;">{{ r.dosage }} · {{ r.timing or '' }}</div>
+        </div>
+        <span class="status-badge status-{{ r.status }}">
+          {{ '✅' if r.status == 'taken' else '❌' if r.status == 'missed' else '⏰' if r.status == 'snoozed' else '🕐' }}
+          {{ r.status | capitalize }}
+        </span>
+        {% if r.status in ['pending', 'snoozed'] %}
+        <div style="display:flex;gap:0.35rem;">
+          <button class="btn btn-success btn-sm reminder-action-btn" data-id="{{ r.id }}" data-status="taken">✅</button>
+          <button class="btn btn-ghost btn-sm reminder-action-btn" data-id="{{ r.id }}" data-status="snoozed">⏰</button>
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">💊</div>
+        <p style="font-weight:600;margin-bottom:0.5rem;">No reminders for today</p>
+        <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:1rem;">Add medicines with a reminder time to see them here</p>
+        <a href="{{ url_for('medicines') }}" class="btn btn-primary btn-sm">Add Medicine</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Right Column -->
+  <div class="dash-right-col">
+
+    <!-- Smart Suggestions -->
+    <div class="glass-card" style="padding:1.5rem;">
+      <div class="section-title" style="margin-bottom:1rem;">🧠 Smart Insights</div>
+      {% if suggestions %}
+        {% for s in suggestions %}
+        <div class="insight-card">
+          <span class="insight-icon">💡</span>
+          <span style="font-size:0.88rem;">{{ s }}</span>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="insight-card insight-success">
+          <span class="insight-icon">🎉</span>
+          <span style="font-size:0.88rem;">Great job! You're on track with all your doses this week.</span>
+        </div>
+      {% endif %}
+
+      <!-- Med count insight -->
+      <div class="insight-card" style="margin-top:0.5rem;background:rgba(124,77,255,0.08);border-left-color:var(--purple);">
+        <span class="insight-icon">💊</span>
+        <span style="font-size:0.88rem;">You have <strong>{{ med_count }}</strong> medicine{{ 's' if med_count != 1 else '' }} in your list.</span>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="glass-card" style="padding:1.5rem;">
+      <div class="section-title" style="margin-bottom:1rem;">⚡ Quick Actions</div>
+      <div style="display:flex;flex-direction:column;gap:0.6rem;">
+        <a href="{{ url_for('medicines') }}" class="btn btn-primary">💊 Add Medicine</a>
+        <a href="{{ url_for('interactions') }}" class="btn btn-ghost">⚠️ Check Interactions</a>
+        <a href="{{ url_for('prescriptions') }}" class="btn btn-ghost">📷 Upload Prescription</a>
+        <a href="{{ url_for('reports') }}" class="btn btn-ghost">📊 View Reports</a>
+      </div>
+    </div>
+
+    <!-- Geofenced Context -->
+    <div class="glass-card" style="padding:1.5rem;">
+      <div class="section-title" style="margin-bottom:1rem;">📍 Location Context</div>
+      <div id="geofence-status" style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem;background:rgba(0,180,216,0.08);border-radius:10px;border:1px solid rgba(0,180,216,0.2);">
+        <span style="font-size:1.5rem;">🏠</span>
+        <div>
+          <div style="font-weight:600;font-size:0.9rem;">At Home</div>
+          <div style="color:var(--text-muted);font-size:0.8rem;">All clear for your doses.</div>
+        </div>
+      </div>
+      <button class="btn btn-ghost btn-sm w-100 mt-2" onclick="simulateAwayFromHome()">Simulate 'Away From Home'</button>
+    </div>
+
+    <!-- Voice Reminder -->
+    <div class="glass-card" style="padding:1.5rem;text-align:center;">
+      <div class="section-title" style="margin-bottom:0.75rem;justify-content:center;">🎤 Voice Reminder</div>
+      <p style="color:var(--text-muted);font-size:0.82rem;margin-bottom:1rem;">
+        Tap the mic to hear your next reminder aloud.
+      </p>
+      {% if todays_reminders %}
+      <select id="voice-med-select" class="form-control" style="margin-bottom:1rem;text-align:left;">
+        {% for r in todays_reminders %}
+          <option value="{{ r.medicine_name }} - {{ r.dosage }}">
+            {{ r.medicine_name }} ({{ r.reminder_time.strftime('%I:%M %p') if r.reminder_time else '' }})
+          </option>
+        {% endfor %}
+      </select>
+      {% endif %}
+      <button id="voice-btn-panel" class="voice-btn">🎤</button>
+      <p id="voice-status" style="color:var(--text-muted);font-size:0.78rem;margin-top:0.75rem;">Click mic to speak reminder</p>
+    </div>
+
+  </div>
+</div>
+
+<!-- Floating FAB -->
+<a href="{{ url_for('medicines') }}" class="fab" title="Add Medicine">＋</a>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Reminder action buttons on dashboard
+  document.querySelectorAll('.reminder-action-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.id, status = btn.dataset.status;
+      btn.disabled = true;
+      const fd = new FormData(); fd.append('status', status);
+      try {
+        const res = await fetch(`/reminders/update/${id}`, { method: 'POST', body: fd });
+        const data = await res.json();
+        if (data.success) {
+          Toast.show(status === 'taken' ? '✅ Marked as taken!' : '⏰ Snoozed!', 'success');
+          if (status === 'snoozed') {
+            Toast.show('Family contacts notified', 'warning', 4000);
+          }
+          setTimeout(() => location.reload(), 700);
+        } else {
+          Toast.show(data.message || 'Error', 'error');
+          btn.disabled = false;
+        }
+      } catch(e) {
+        Toast.show('Network error', 'error');
+        btn.disabled = false;
+      }
+    });
+  });
+
+  // Second voice button in the panel
+  document.getElementById('voice-btn-panel')?.addEventListener('click', () => {
+    VoiceUI.toggle();
+  });
+
+  // Geofence Simulation Logic
+  function simulateAwayFromHome() {
+    const el = document.getElementById('geofence-status');
+    if (el) {
+      el.innerHTML = `
+        <span style="font-size:1.5rem;">🚗</span>
+        <div>
+          <div style="font-weight:600;color:var(--warning);font-size:0.9rem;">Away from Home</div>
+          <div style="color:var(--text-muted);font-size:0.8rem;">Delaying large/syrup meds recommended until you return.</div>
+        </div>
+      `;
+      el.style.background = 'rgba(255,202,40,0.08)';
+      el.style.border = '1px solid rgba(255,202,40,0.3)';
+      Toast.show('Geofence context updated to: Away', 'warning');
+    }
+  }
+</script>
+{% endblock %}

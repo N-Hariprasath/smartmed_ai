@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediGuard AI – Login</title>
+  <meta name="description" content="Login to MediGuard AI – Your intelligent medicine reminder system." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body data-page="auth">
+
+  <!-- Offline Banner -->
+  <div id="offline-banner">📡 You are offline.</div>
+  <div id="toast-container"></div>
+
+  <!-- Background Orbs -->
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div class="auth-page">
+    <div class="auth-split-left">
+      <div class="auth-brand-area">
+        <div class="auth-brand-icon">💊</div>
+        <h1 class="auth-brand-title">MediGuard <span class="brand-ai">AI</span></h1>
+        <p class="auth-brand-sub">Intelligent Medicine Reminder System</p>
+        <div class="auth-features">
+          <div class="auth-feature"><span>🔔</span> Smart Reminders</div>
+          <div class="auth-feature"><span>⚠️</span> Drug Interaction Checker</div>
+          <div class="auth-feature"><span>📊</span> Adherence Reports</div>
+          <div class="auth-feature"><span>👨‍👩‍👧</span> Family Alerts</div>
+          <div class="auth-feature"><span>🎤</span> Voice Reminders</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="auth-split-right">
+      <div class="auth-card glass-card">
+
+        <!-- Tabs -->
+        <div class="auth-tabs">
+          <button class="auth-tab active" id="tab-login" data-panel="login-panel">Sign In</button>
+          <button class="auth-tab" id="tab-register" data-panel="register-panel">Create Account</button>
+        </div>
+
+        <!-- ── Login Panel ── -->
+        <div class="auth-panel" id="login-panel">
+          <form id="login-form" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="login-email">📧 Email Address</label>
+              <input type="email" id="login-email" name="email" class="form-control"
+                placeholder="you@example.com" required autocomplete="email" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="login-password">🔒 Password</label>
+              <div class="input-wrapper">
+                <input type="password" id="login-password" name="password" class="form-control"
+                  placeholder="••••••••" required autocomplete="current-password" />
+                <button type="button" class="pwd-toggle" onclick="togglePwd('login-password', this)">👁</button>
+              </div>
+            </div>
+            <div class="forgot-link-row">
+              <button type="button" class="link-btn" onclick="showForgotModal()">Forgot password?</button>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 btn-lg" id="login-btn">
+              🚀 Sign In
+            </button>
+          </form>
+          <p class="auth-switch-text">
+            Don't have an account?
+            <button class="link-btn" onclick="switchTab('register-panel', 'tab-register')">Create one →</button>
+          </p>
+        </div>
+
+        <!-- ── Register Panel ── -->
+        <div class="auth-panel hidden" id="register-panel">
+          <form id="register-form" novalidate>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="reg-name">👤 Full Name</label>
+                <input type="text" id="reg-name" name="name" class="form-control" placeholder="John Doe" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="reg-age">🎂 Age</label>
+                <input type="number" id="reg-age" name="age" class="form-control"
+                  placeholder="25" min="1" max="120" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="reg-email">📧 Email Address</label>
+              <input type="email" id="reg-email" name="email" class="form-control"
+                placeholder="you@example.com" required autocomplete="email" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="reg-gender">⚧ Gender</label>
+              <select id="reg-gender" name="gender" class="form-control">
+                <option value="">Select Gender</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="other">Other / Prefer not to say</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="reg-password">🔒 Password</label>
+              <div class="input-wrapper">
+                <input type="password" id="reg-password" name="password" class="form-control"
+                  placeholder="Min. 8 chars, 1 uppercase, 1 number" required autocomplete="new-password" />
+                <button type="button" class="pwd-toggle" onclick="togglePwd('reg-password', this)">👁</button>
+              </div>
+              <!-- Password strength bar -->
+              <div class="pw-strength-bar" id="pw-strength-bar">
+                <div class="pw-strength-fill" id="pw-strength-fill"></div>
+              </div>
+              <div class="pw-strength-label" id="pw-strength-label"></div>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 btn-lg" id="register-btn">
+              🎉 Create Account
+            </button>
+          </form>
+          <p class="auth-switch-text">
+            Already have an account?
+            <button class="link-btn" onclick="switchTab('login-panel', 'tab-login')">Sign in →</button>
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Forgot Password Modal -->
+  <div class="modal-overlay" id="forgot-modal">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-header">
+        <div class="modal-title">🔑 Reset Password</div>
+        <button class="modal-close" onclick="closeForgotModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="color:var(--text-muted);font-size:0.88rem;margin-bottom:1.25rem;">
+          Enter your email address and we'll simulate a password reset (demo mode).
+        </p>
+        <div class="form-group">
+          <label class="form-label">📧 Email Address</label>
+          <input type="email" id="forgot-email" class="form-control" placeholder="you@example.com" />
+        </div>
+        <button class="btn btn-primary w-100" id="forgot-submit-btn" onclick="submitForgot()">
+          Send Reset Link
+        </button>
+        <div id="forgot-result" style="margin-top:1rem;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script>
+    function togglePwd(id, btn) {
+      const input = document.getElementById(id);
+      input.type = input.type === 'password' ? 'text' : 'password';
+      btn.textContent = input.type === 'password' ? '👁' : '🙈';
+    }
+
+    function switchTab(panelId, tabId) {
+      document.querySelectorAll('.auth-panel').forEach(p => p.classList.add('hidden'));
+      document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+      document.getElementById(panelId)?.classList.remove('hidden');
+      document.getElementById(tabId)?.classList.add('active');
+    }
+
+    // Password strength checker
+    document.getElementById('reg-password')?.addEventListener('input', function() {
+      const val = this.value;
+      const fill = document.getElementById('pw-strength-fill');
+      const label = document.getElementById('pw-strength-label');
+      if (!fill || !label) return;
+      let score = 0;
+      if (val.length >= 8) score++;
+      if (/[A-Z]/.test(val)) score++;
+      if (/[0-9]/.test(val)) score++;
+      if (/[^a-zA-Z0-9]/.test(val)) score++;
+      const levels = [
+        { pct: 0, color: '', text: '' },
+        { pct: 25, color: '#ef4444', text: '😟 Weak' },
+        { pct: 50, color: '#f97316', text: '😐 Fair' },
+        { pct: 75, color: '#eab308', text: '🙂 Good' },
+        { pct: 100, color: '#22c55e', text: '💪 Strong' }
+      ];
+      const lvl = levels[score];
+      fill.style.width = lvl.pct + '%';
+      fill.style.background = lvl.color;
+      label.textContent = lvl.text;
+      label.style.color = lvl.color;
+    });
+
+    // Tab switching via data-panel attribute
+    document.querySelectorAll('.auth-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        const panelId = tab.dataset.panel;
+        const tabId = tab.id;
+        if (panelId) switchTab(panelId, tabId);
+      });
+    });
+
+    // Auto-open register if hash
+    if (window.location.hash === '#register') {
+      switchTab('register-panel', 'tab-register');
+      history.replaceState(null, '', '/login');
+    }
+
+    // Forgot password modal
+    function showForgotModal() {
+      document.getElementById('forgot-modal').classList.add('active');
+    }
+    function closeForgotModal() {
+      document.getElementById('forgot-modal').classList.remove('active');
+      document.getElementById('forgot-result').innerHTML = '';
+    }
+    async function submitForgot() {
+      const email = document.getElementById('forgot-email').value.trim();
+      const btn = document.getElementById('forgot-submit-btn');
+      const result = document.getElementById('forgot-result');
+      if (!email) { Toast.show('Enter your email', 'error'); return; }
+      btn.innerHTML = '<span class="loader"></span> Sending…';
+      btn.disabled = true;
+      try {
+        const res = await fetch('/forgot-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email })
+        });
+        const data = await res.json();
+        result.innerHTML = `<div class="alert ${data.success ? 'alert-success' : 'alert-danger'}">${data.message}</div>`;
+      } catch(e) {
+        result.innerHTML = '<div class="alert alert-danger">Network error</div>';
+      } finally {
+        btn.innerHTML = 'Send Reset Link';
+        btn.disabled = false;
+      }
+    }
+
+    // Login / Register AJAX
+    function handleAuthForm(formId, url, successMsg) {
+      const form = document.getElementById(formId);
+      if (!form) return;
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = form.querySelector('[type="submit"]');
+        const orig = btn?.innerHTML;
+        if (btn) { btn.innerHTML = '<span class="loader"></span>'; btn.disabled = true; }
+        try {
+          const res = await fetch(url, { method: 'POST', body: new FormData(form) });
+          const data = await res.json();
+          if (data.success) {
+            Toast.show(successMsg || 'Success! 🎉', 'success');
+            setTimeout(() => { window.location.href = data.redirect || '/dashboard'; }, 800);
+          } else {
+            Toast.show(data.message || 'Something went wrong', 'error');
+            if (btn) { btn.innerHTML = orig; btn.disabled = false; }
+          }
+        } catch(err) {
+          Toast.show('Network error. Try again.', 'error');
+          if (btn) { btn.innerHTML = orig; btn.disabled = false; }
+        }
+      });
+    }
+
+    handleAuthForm('login-form', '/login', 'Welcome back! 🎉');
+    handleAuthForm('register-form', '/register', 'Account created! Redirecting…');
+
+    // Close modal on backdrop click
+    document.getElementById('forgot-modal')?.addEventListener('click', function(e) {
+      if (e.target === this) closeForgotModal();
+    });
+  </script>
+</body>
+</html>

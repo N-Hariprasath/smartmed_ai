@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartMed AI – Create Account</title>
+  <meta name="description" content="Create your SmartMed AI account – Intelligent Medicine Reminder System." />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <script>
+    // Redirect to login page with register tab open
+    window.location.replace('/login#register');
+  </script>
+</head>
+<body data-page="auth">
+
+  <!-- Offline Banner -->
+  <div id="offline-banner">📡 You are offline.</div>
+  <div id="toast-container"></div>
+
+  <!-- Background Orbs -->
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div class="auth-page">
+    <div class="auth-card glass-card">
+
+      <!-- Logo -->
+      <div class="auth-logo">
+        <div class="logo-icon">💊</div>
+        <h1>SmartMed <span style="background:var(--gradient-main);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">AI</span></h1>
+        <p>Create Your Account</p>
+      </div>
+
+      <!-- Register Form (standalone fallback) -->
+      <form id="register-form" novalidate>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="reg-name">👤 Full Name</label>
+            <input type="text" id="reg-name" name="name" class="form-control" placeholder="John Doe" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="reg-age">🎂 Age</label>
+            <input type="number" id="reg-age" name="age" class="form-control" placeholder="25" min="1" max="120" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="reg-email">📧 Email Address</label>
+          <input type="email" id="reg-email" name="email" class="form-control" placeholder="you@example.com" required autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="reg-gender">⚧ Gender</label>
+          <select id="reg-gender" name="gender" class="form-control" required>
+            <option value="">Select Gender</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+            <option value="other">Other / Prefer not to say</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="reg-password">🔒 Password</label>
+          <input type="password" id="reg-password" name="password" class="form-control" placeholder="Min. 6 characters" required autocomplete="new-password" minlength="6" />
+        </div>
+        <button type="submit" class="btn btn-primary w-100 btn-lg" style="margin-top:0.5rem;">
+          🎉 Create Account
+        </button>
+      </form>
+
+      <p style="text-align:center;margin-top:1.25rem;color:var(--text-muted);font-size:0.88rem;">
+        Already have an account?
+        <a href="{{ url_for('login') }}" style="color:var(--accent-light);font-weight:600;">Sign in →</a>
+      </p>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script>
+    // Activate register tab on login page if redirected
+    if (window.location.hash === '#register') {
+      // Already on register page, run auth init
+    }
+  </script>
+</body>
+</html>

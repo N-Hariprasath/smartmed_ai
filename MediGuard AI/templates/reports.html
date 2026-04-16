@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block page_id %}reports{% endblock %}
+
+{% block content %}
+<div class="page-header slide-up">
+  <div>
+    <h1 class="page-title">Health <span>Reports</span></h1>
+    <p class="page-subtitle">Your medication adherence analytics and insights</p>
+  </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="stats-grid fade-in" id="report-stats">
+  <!-- Populated by JS -->
+  <div class="glass-card stat-card accent skeleton-card">
+    <div class="skeleton-line" style="width:60%;height:2.5rem;margin-bottom:0.5rem;"></div>
+    <div class="skeleton-line" style="width:80%;"></div>
+  </div>
+  <div class="glass-card stat-card success skeleton-card">
+    <div class="skeleton-line" style="width:40%;height:2.5rem;margin-bottom:0.5rem;"></div>
+    <div class="skeleton-line" style="width:70%;"></div>
+  </div>
+  <div class="glass-card stat-card danger skeleton-card">
+    <div class="skeleton-line" style="width:40%;height:2.5rem;margin-bottom:0.5rem;"></div>
+    <div class="skeleton-line" style="width:70%;"></div>
+  </div>
+  <div class="glass-card stat-card warning skeleton-card">
+    <div class="skeleton-line" style="width:50%;height:2.5rem;margin-bottom:0.5rem;"></div>
+    <div class="skeleton-line" style="width:60%;"></div>
+  </div>
+</div>
+
+<!-- Report Grid -->
+<div class="reports-grid fade-in">
+  <!-- Weekly Bar Chart -->
+  <div class="glass-card" style="padding:1.5rem;">
+    <div class="section-title" style="margin-bottom:1.25rem;">📅 7-Day Taken vs Missed</div>
+    <div class="chart-container" style="height:260px;">
+      <canvas id="weekly-chart"></canvas>
+    </div>
+  </div>
+
+  <!-- Adherence Ring -->
+  <div class="glass-card" style="padding:1.5rem;text-align:center;">
+    <div class="section-title" style="margin-bottom:1rem;justify-content:center;">🎯 Weekly Adherence</div>
+    <div id="adherence-summary" style="padding:1.5rem 0;">
+      <div class="loader" style="margin:0 auto;"></div>
+    </div>
+    <!-- Mini ring chart -->
+    <div id="adherence-ring-report" style="margin-top:1rem;position:relative;width:140px;height:140px;margin:1.5rem auto 0;">
+      <svg width="140" height="140" viewBox="0 0 140 140">
+        <defs>
+          <linearGradient id="ring-grad-report" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" style="stop-color:#00b4d8"/>
+            <stop offset="100%" style="stop-color:#7c4dff"/>
+          </linearGradient>
+        </defs>
+        <circle fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="12" cx="70" cy="70" r="55"/>
+        <circle id="report-ring-fill" fill="none" stroke="url(#ring-grad-report)"
+                stroke-width="12" stroke-linecap="round" cx="70" cy="70" r="55"
+                stroke-dasharray="345.6" stroke-dashoffset="345.6"
+                transform="rotate(-90 70 70)" style="transition:stroke-dashoffset 1.5s ease;"/>
+      </svg>
+      <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+        <div id="ring-pct-report" style="font-size:1.8rem;font-weight:800;font-family:'Space Grotesk',sans-serif;">0%</div>
+        <div style="font-size:0.7rem;color:var(--text-muted);">Adherence</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Doughnut Chart -->
+  <div class="glass-card" style="padding:1.5rem;">
+    <div class="section-title" style="margin-bottom:1.25rem;">🍩 Dose Distribution</div>
+    <div class="chart-container" style="height:240px;">
+      <canvas id="doughnut-chart"></canvas>
+    </div>
+  </div>
+
+  <!-- Daily Trend Line -->
+  <div class="glass-card" style="padding:1.5rem;">
+    <div class="section-title" style="margin-bottom:1.25rem;">📈 Daily Trend</div>
+    <div class="chart-container" style="height:240px;">
+      <canvas id="line-chart"></canvas>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadReports() {
+  try {
+    const res = await fetch('/api/reports');
+    const data = await res.json();
+    if (data.status !== 'ok') return;
+
+    const weekly = data.weekly;
+    const monthly = data.monthly || {};
+    const taken = weekly.taken.reduce((a,b)=>a+b,0);
+    const missed = weekly.missed.reduce((a,b)=>a+b,0);
+    const total = taken + missed;
+    const pct = total > 0 ? Math.round((taken/total)*100) : 0;
+
+    // Update stats cards
+    document.getElementById('report-stats').innerHTML = `
+      <div class="glass-card stat-card accent">
+        <div class="stat-icon">🎯</div>
+        <div class="stat-value" style="color:var(--accent-light);">${pct}%</div>
+        <div class="stat-label">Weekly Adherence</div>
+        <div class="stat-change ${pct>=70?'up':'down'}">${pct>=70?'↑ On track':'↓ Needs attention'}</div>
+      </div>
+      <div class="glass-card stat-card success">
+        <div class="stat-icon">✅</div>
+        <div class="stat-value" style="color:var(--success);">${taken}</div>
+        <div class="stat-label">Doses Taken</div>
+        <div class="stat-change up">This week</div>
+      </div>
+      <div class="glass-card stat-card danger">
+        <div class="stat-icon">❌</div>
+        <div class="stat-value" style="color:var(--danger);">${missed}</div>
+        <div class="stat-label">Doses Missed</div>
+        <div class="stat-change ${missed===0?'up':'down'}">${missed===0?'✓ None missed':'This week'}</div>
+      </div>
+      <div class="glass-card stat-card warning">
+        <div class="stat-icon">📊</div>
+        <div class="stat-value" style="color:var(--warning);">${total}</div>
+        <div class="stat-label">Total Scheduled</div>
+        <div class="stat-change">This week</div>
+      </div>
+    `;
+
+    // Adherence summary
+    document.getElementById('adherence-summary').innerHTML = `
+      <div style="font-size:2.8rem;font-weight:900;font-family:'Space Grotesk',sans-serif;background:var(--gradient-main);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">${pct}%</div>
+      <div style="color:var(--text-muted);font-size:0.9rem;margin-top:0.5rem;">Weekly Adherence Rate</div>
+      <div style="margin-top:0.75rem;display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
+        <span style="color:var(--success);font-size:0.85rem;font-weight:600;">✅ ${taken} taken</span>
+        <span style="color:var(--danger);font-size:0.85rem;font-weight:600;">❌ ${missed} missed</span>
+      </div>
+    `;
+
+    // Adherence ring
+    const ring = document.getElementById('report-ring-fill');
+    const ringPct = document.getElementById('ring-pct-report');
+    if (ring) {
+      const circumference = 2 * Math.PI * 55;
+      setTimeout(() => {
+        ring.style.strokeDashoffset = circumference - (pct/100) * circumference;
+        ringPct.textContent = pct + '%';
+      }, 400);
+    }
+
+    // Labels formatted
+    const labels = weekly.labels.map(d => {
+      const dt = new Date(d);
+      return dt.toLocaleDateString('en', { weekday: 'short', day: 'numeric' });
+    });
+
+    const chartDefaults = {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          labels: { color: '#90caf9', font: { family: 'Inter', size: 12 }, padding: 16 }
+        },
+        tooltip: { backgroundColor: 'rgba(4,16,34,0.95)', bodyColor: '#e8f4ff', titleColor: '#48cae4', borderColor: 'rgba(0,180,216,0.3)', borderWidth: 1 }
+      }
+    };
+
+    // Bar Chart
+    const barCtx = document.getElementById('weekly-chart');
+    if (barCtx) {
+      new Chart(barCtx.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: '✅ Taken', data: weekly.taken, backgroundColor: 'rgba(0,230,118,0.7)', borderColor: '#00e676', borderWidth: 2, borderRadius: 8 },
+            { label: '❌ Missed', data: weekly.missed, backgroundColor: 'rgba(255,82,82,0.7)', borderColor: '#ff5252', borderWidth: 2, borderRadius: 8 }
+          ]
+        },
+        options: {
+          ...chartDefaults,
+          scales: {
+            x: { ticks: { color: '#4d7fa8' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+            y: { ticks: { color: '#4d7fa8', stepSize: 1 }, grid: { color: 'rgba(255,255,255,0.04)' }, beginAtZero: true }
+          }
+        }
+      });
+    }
+
+    // Doughnut Chart
+    const doughCtx = document.getElementById('doughnut-chart');
+    if (doughCtx && total > 0) {
+      const pending = (monthly.pending || 0);
+      new Chart(doughCtx.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Taken', 'Missed', 'Pending'],
+          datasets: [{
+            data: [taken, missed, pending],
+            backgroundColor: ['rgba(0,230,118,0.8)','rgba(255,82,82,0.8)','rgba(255,202,40,0.8)'],
+            borderColor: ['#00e676','#ff5252','#ffca28'],
+            borderWidth: 2,
+            hoverOffset: 8
+          }]
+        },
+        options: {
+          ...chartDefaults,
+          cutout: '65%',
+          plugins: { ...chartDefaults.plugins }
+        }
+      });
+    } else if (doughCtx) {
+      doughCtx.parentElement.innerHTML = '<div class="empty-state" style="padding:2rem;"><div class="empty-icon" style="font-size:2rem;">📊</div><p>No data yet. Start tracking!</p></div>';
+    }
+
+    // Line Chart
+    const lineCtx = document.getElementById('line-chart');
+    if (lineCtx) {
+      new Chart(lineCtx.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Taken',
+              data: weekly.taken,
+              borderColor: '#00e676',
+              backgroundColor: 'rgba(0,230,118,0.08)',
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.4,
+              pointBackgroundColor: '#00e676',
+              pointRadius: 5
+            },
+            {
+              label: 'Missed',
+              data: weekly.missed,
+              borderColor: '#ff5252',
+              backgroundColor: 'rgba(255,82,82,0.08)',
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.4,
+              pointBackgroundColor: '#ff5252',
+              pointRadius: 5
+            }
+          ]
+        },
+        options: {
+          ...chartDefaults,
+          scales: {
+            x: { ticks: { color: '#4d7fa8' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+            y: { ticks: { color: '#4d7fa8', stepSize: 1 }, grid: { color: 'rgba(255,255,255,0.04)' }, beginAtZero: true }
+          }
+        }
+      });
+    }
+
+  } catch(e) {
+    console.error('Reports error:', e);
+    Toast.show('Failed to load reports data', 'error');
+  }
+}
+
+loadReports();
+</script>
+{% endblock %}
